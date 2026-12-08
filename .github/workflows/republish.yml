@@ -45,7 +45,7 @@ jobs:
           fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");'
           cp ../main/LICENSE LICENSE
           test "v$(node -p "require('./package.json').version")" = "$TAG"
-      - run: npm publish --ignore-scripts
+      - run: npm publish --ignore-scripts --tag old
         working-directory: old
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
