@@ -11,7 +11,7 @@
  * five minutes.
  *
  * Web Crypto only: the same code runs in the project's Worker and in
- * Unisites' (unisites-base/platform), with no better-auth.
+ * Unisites' (unisite-auth/platform), with no better-auth.
  */
 
 const encoder = new TextEncoder();
@@ -26,7 +26,7 @@ async function hmac(key: string, text: string): Promise<string> {
 
 /** The project's own key, from Unisites' master key and the project's name. */
 export async function platformKeyFor(master: string, project: string): Promise<string> {
-  if (master.length < 32) throw new Error("unisites-base: the platform's master key must be at least 32 characters");
+  if (master.length < 32) throw new Error("unisite-auth: the platform's master key must be at least 32 characters");
   return hmac(master, `unisites-project:${project}`);
 }
 

@@ -19,14 +19,15 @@ const fromB64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g
 const iso = (d) => (d ? new Date(d).toISOString() : null);
 export function createGotrue(config) {
     if (!config.secret || config.secret.length < 32)
-        throw new Error("unisites-base: the secret must be at least 32 characters");
+        throw new Error("unisite-auth: the secret must be at least 32 characters");
     if (config.serviceKey !== undefined && config.serviceKey.length < 32)
-        throw new Error("unisites-base: the service key must be at least 32 characters");
+        throw new Error("unisite-auth: the service key must be at least 32 characters");
     const prefix = config.prefix ?? "/auth/v1/";
     const expiresIn = config.expiresIn ?? 3600;
     // The tokens' own key, made from base's secret: never the secret itself.
     const key = (async () => {
         const raw = await crypto.subtle.importKey("raw", enc.encode(config.secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        // The old name, kept: tokens signed before the rename still work.
         const derived = await crypto.subtle.sign("HMAC", raw, enc.encode("unisites-base/gotrue/jwt"));
         return crypto.subtle.importKey("raw", derived, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
     })();

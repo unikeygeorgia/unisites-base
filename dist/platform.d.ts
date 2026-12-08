@@ -11,7 +11,7 @@
  * five minutes.
  *
  * Web Crypto only: the same code runs in the project's Worker and in
- * Unisites' (unisites-base/platform), with no better-auth.
+ * Unisites' (unisite-auth/platform), with no better-auth.
  */
 export declare const SIGNATURE_HEADER = "x-unisites-signature";
 /** The project's own key, from Unisites' master key and the project's name. */

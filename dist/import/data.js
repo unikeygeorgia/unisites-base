@@ -89,7 +89,7 @@ function inserts(table, cols, rows) {
         out.push(`${head}${batch.join(",\n")};`);
     return out;
 }
-const PREAMBLE = "-- From `unisites-base import-supabase --data`: personal data, for one database, then delete.\nPRAGMA defer_foreign_keys = true;\n";
+const PREAMBLE = "-- From `unisite-auth import-supabase --data`: personal data, for one database, then delete.\nPRAGMA defer_foreign_keys = true;\n";
 /** auth.users and their identities, as base's _base_user and _base_account; and who was left out. */
 async function people(query, notes) {
     const users = await query(`

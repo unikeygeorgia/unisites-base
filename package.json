@@ -1,8 +1,15 @@
 {
-  "name": "unisites-base",
-  "version": "0.9.6",
-  "description": "Sign-in and mail for a Unisites project's own Worker and D1 (unisites ADR 0021, 0022).",
-  "license": "MIT",
+  "name": "@unikeygeorgia/unisite-auth",
+  "version": "0.10.0",
+  "description": "Sign-in, invitations and mail for a Unisite project's own Worker and D1 (Unisites ADR 0021, 0022).",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/unikeygeorgia/unisite-auth.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "type": "module",
   "exports": {
     ".": {
@@ -48,7 +55,7 @@
     "bin"
   ],
   "bin": {
-    "unisites-base": "bin/unisites-base.mjs"
+    "unisite-auth": "bin/unisite-auth.mjs"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

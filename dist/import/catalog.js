@@ -2,7 +2,7 @@
  * What `import-supabase --report` reads from a Supabase project (unisites ADR 0030, step 4): one
  * SELECT, of Postgres' own catalog only, that answers with one JSON document. It reads no row of
  * the project's data, only counts and sizes, and it changes nothing. It can be run in Supabase's
- * SQL editor too (`npx unisites-base import-supabase --sql` prints it), and its answer saved as
+ * SQL editor too (`npx unisite-auth import-supabase --sql` prints it), and its answer saved as
  * catalog.json for `--catalog`.
  */
 export const CATALOG_SQL = `

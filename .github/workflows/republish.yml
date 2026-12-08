@@ -1,0 +1,51 @@
+name: republish
+# An old unisites-base tag, published unchanged under the new name, so a project
+# moves off the public tarball without moving to newer code. Only package.json's
+# name, licence and bin, and the LICENSE file, differ from the tag.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "An old tag, e.g. v0.6.0"
+        required: true
+permissions:
+  contents: read
+  packages: write
+jobs:
+  republish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          path: old
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+      - name: The new name on the old code
+        working-directory: old
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          node -e '
+          const fs = require("fs");
+          const p = JSON.parse(fs.readFileSync("package.json"));
+          const bin = Object.values(p.bin)[0];
+          Object.assign(p, {
+            name: "@unikeygeorgia/unisite-auth",
+            license: "UNLICENSED",
+            repository: { type: "git", url: "git+https://github.com/unikeygeorgia/unisite-auth.git" },
+            publishConfig: { registry: "https://npm.pkg.github.com" },
+            bin: { "unisite-auth": bin },
+          });
+          fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");'
+          cp ../main/LICENSE LICENSE
+          test "v$(node -p "require('./package.json').version")" = "$TAG"
+      - run: npm publish --ignore-scripts
+        working-directory: old
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// npx unisites-base migrations [dir]
+// npx unisite-auth migrations [dir]
 //   copies base's migrations into the project's migrations folder (default
 //   ./migrations), so Unisites applies them on deploy with the project's own.
 //   A file already there with the same content is left; a different one is
 //   an error, never overwritten.
 //
-// npx unisites-base import-supabase --report [--project <ref> | --catalog <file>] [--code <dir>] [--out <dir>]
+// npx unisite-auth import-supabase --report [--project <ref> | --catalog <file>] [--code <dir>] [--out <dir>]
 //   reads a Supabase project's catalog (its tables, policies, functions, triggers, realtime,
 //   buckets and sign-in counts; never a row of its data, and it changes nothing there) and writes
 //   a report of what moves by itself, what partly and what by hand, with drafts of schema.sql and
@@ -13,18 +13,18 @@
 //   (SUPABASE_ACCESS_TOKEN); --catalog takes the answer of `import-supabase --sql`, run in
 //   Supabase's SQL editor.
 //
-// npx unisites-base import-supabase --data --project <ref> [--out <dir>]
+// npx unisite-auth import-supabase --data --project <ref> [--out <dir>]
 //   reads every row and every person (with their bcrypt passwords) through the Management API
 //   and writes them as SQL files into <dir>/data (git-ignored) for a database made from base's
 //   migrations and schema.sql. It tries them on an empty SQLite and compares the counts with
 //   Postgres before it says they are ready. The files are personal data: one database, then delete.
 //
-// npx unisites-base import-supabase --files --project <ref> --to <origin>
+// npx unisite-auth import-supabase --files --project <ref> --to <origin>
 //   copies every file of the project's Storage into the new project's R2, through its /storage/v1
 //   with its service key (UNISITES_SERVICE_KEY): after --data (which moved storage_objects' rows).
 //   A file already there with the same size is left: run it again to go on.
 //
-// npx unisites-base check [project]
+// npx unisite-auth check [project]
 //   checks the project's access rules (access.json, or worker.config.json's
 //   "access") against its migrations, and lists every place in its code that
 //   reads the database without them (data.admin(), env.DB). Exits 1 on an
@@ -39,8 +39,8 @@ else if (command === "check") await check(arg ?? ".");
 else if (command === "import-supabase") await importSupabase(process.argv.slice(3));
 else {
   console.error(
-    "npx unisites-base migrations [dir]\nnpx unisites-base check [project]\n" +
-      "npx unisites-base import-supabase --report [--project <ref> | --catalog <file>] [--code <dir>] [--out <dir>]\nnpx unisites-base import-supabase --sql",
+    "npx unisite-auth migrations [dir]\nnpx unisite-auth check [project]\n" +
+      "npx unisite-auth import-supabase --report [--project <ref> | --catalog <file>] [--code <dir>] [--out <dir>]\nnpx unisite-auth import-supabase --sql",
   );
   process.exit(2);
 }
@@ -131,7 +131,7 @@ function migrations(dir) {
     const target = join(dir, file);
     if (existsSync(target)) {
       if (readFileSync(target, "utf8") !== readFileSync(join(source, file), "utf8")) {
-        console.error(`${target} differs from unisites-base's; it is never overwritten`);
+        console.error(`${target} differs from unisite-auth's; it is never overwritten`);
         process.exit(1);
       }
       continue;

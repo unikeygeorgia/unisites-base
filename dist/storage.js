@@ -59,11 +59,12 @@ function opensAsPage(contentType) {
 }
 export function createStorage(config) {
     if (!config.secret || config.secret.length < 32)
-        throw new Error("unisites-base: the secret must be at least 32 characters");
+        throw new Error("unisite-auth: the secret must be at least 32 characters");
     const prefix = config.prefix ?? "/storage/v1/";
     const maxBytes = config.maxBytes ?? 50 * 1024 * 1024;
     const key = (async () => {
         const raw = await crypto.subtle.importKey("raw", enc.encode(config.secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        // The old name, kept: links signed before the rename still work.
         const derived = await crypto.subtle.sign("HMAC", raw, enc.encode("unisites-base/storage/sign"));
         return crypto.subtle.importKey("raw", derived, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
     })();

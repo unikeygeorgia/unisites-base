@@ -1,4 +1,4 @@
-# unisites-base
+# unisite-auth
 
 Sign-in and mail for a [Unisites](https://app.unisite.ge) project: [better-auth](https://www.better-auth.com)
 on the project's own Cloudflare Worker and D1, set up the way every Unisites project shares
@@ -19,7 +19,7 @@ on the project's own Cloudflare Worker and D1, set up the way every Unisites pro
 - **Language:** SMS and mail in Georgian or English, the person's own.
 - **Templates:** every SMS and letter is a template with `{{variables}}`, in Georgian and English;
   the admin edits them on Unisites' "Mail" page (kept in `_base_settings`), and a broken one falls
-  back to base's own text. `unisites-base/messages` has the defaults and the checks, alone.
+  back to base's own text. `unisite-auth/messages` has the defaults and the checks, alone.
 - **Security notices:** a letter when the password changes (after a reset, every other session also
   ends), when the second factor is turned off, and (off by default) on a sign-in from a new device;
   each has a switch on Unisites (`notify.<kind>` in `_base_settings`) and a template.
@@ -32,7 +32,7 @@ on the project's own Cloudflare Worker and D1, set up the way every Unisites pro
   the project's code does not change with the sender. Until the project has one, it sends through
   Cloudflare Email Service from the address Unisites gives every app, `<name>@unisite.ge` (the
   `EMAIL` binding and `UNISITES_MAIL_FROM`), so email and password work from the first deploy;
-  `MAIL_FROM` then still gives the letter its name, and its address takes the replies. `unisites-base/smtp` is the SMTP client alone,
+  `MAIL_FROM` then still gives the letter its name, and its address takes the replies. `unisite-auth/smtp` is the SMTP client alone,
   without better-auth (Unisites tests a mailbox with it before saving it).
 - **Invitations and reset letters from Unisites:** the project's admin invites someone, or sends
   someone a reset letter, from Unisites' "Users" page. Unisites signs the order (HMAC-SHA256, good
@@ -41,20 +41,32 @@ on the project's own Cloudflare Worker and D1, set up the way every Unisites pro
   (7 days for an invitation, 1 hour for a reset) opens the project's own password page, or base's
   (`/api/auth/unisites/set-password`, Georgian and English, no referrer, no cache, its own script
   only); using it confirms the address. Without `BASE_PLATFORM_KEY` there are no orders.
-  `unisites-base/platform` is the signing alone, for Unisites' side.
+  `unisite-auth/platform` is the signing alone, for Unisites' side.
 - **Switches:** the project's admin turns ways in (and sign-up) off and on from Unisites'
   "Sign-in methods" page, kept in `_base_settings`; a Worker reads them every 30 seconds. A switch
   only closes what the code can do; base writes what the code can do beside them for the page.
 
 ## Use
 
-```bash
-npm install https://github.com/unikeygeorgia/unisites-base/archive/refs/tags/v0.9.0.tar.gz   # the lockfile keeps its hash
-npx unisites-base migrations          # copies base_*.sql into ./migrations
+The package is private, on GitHub Packages (it was the public `unisites-base` until 0.9.6). The
+project's `.npmrc` says where it is and reads a GitHub token with `read:packages` from the
+environment, on the computer and in the build alike (the same token as unisite-cms):
+
+```
+@unikeygeorgia:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${UNISITE_CMS_READ_TOKEN}
 ```
 
+```bash
+npm install unisite-auth@npm:@unikeygeorgia/unisite-auth@0.10.0
+npx unisite-auth migrations          # copies base_*.sql into ./migrations
+```
+
+A release is a tag (`v0.10.1`): the `publish` workflow checks, tests and publishes it. The tables
+keep their `_base_*` names and the migrations their text: they are applied in every project.
+
 ```ts
-import { createBase, localeOf, mailFromEnv, smsoffice } from "unisites-base";
+import { createBase, localeOf, mailFromEnv, smsoffice } from "unisite-auth";
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext) {
@@ -85,7 +97,7 @@ in the repository.
 
 ## Data and access rules
 
-`unisites-base/data` reads and writes a project's tables for a person through rules, the way
+`unisite-auth/data` reads and writes a project's tables for a person through rules, the way
 Postgres RLS and PocketBase's API rules do (unisites ADR 0030). The rules are in `access.json`:
 
 ```json
@@ -125,7 +137,7 @@ Postgres RLS and PocketBase's API rules do (unisites ADR 0030). The rules are in
   is true, so `check` warns about it.
 
 ```ts
-import { createData, d1 } from "unisites-base/data";
+import { createData, d1 } from "unisite-auth/data";
 import access from "../access.json";
 
 const data = createData({ exec: d1(env.DB), access });   // sqlStorage(ctx.storage.sql) in a Durable Object
@@ -144,11 +156,11 @@ default, and the rules see that default.
 
 ### supabase-js: `/rest/v1`
 
-`unisites-base/rest` answers `/rest/v1/<table>` as PostgREST does, through `data.as(person)`, so a
+`unisite-auth/rest` answers `/rest/v1/<table>` as PostgREST does, through `data.as(person)`, so a
 project moving from Supabase keeps its `supabase.from(...)` code:
 
 ```ts
-import { createRest } from "unisites-base/rest";
+import { createRest } from "unisite-auth/rest";
 
 const rest = createRest({
   data,
@@ -192,13 +204,13 @@ const { data } = await supabase.from("memberships").select("role, tenants(id, na
 
 ### Realtime: `supabase.channel(...)`
 
-`unisites-base/realtime` speaks realtime-js's own protocol, so `postgres_changes` subscriptions
+`unisite-auth/realtime` speaks realtime-js's own protocol, so `postgres_changes` subscriptions
 work unchanged. A room is a Durable Object with hibernating WebSockets. Every write through `data`
 (`as` and `admin`) hands its rows to `onChange`, and the room sends each row only to the sockets
 whose person `list`'s rule lets see it, without hidden columns, and through their filter.
 
 ```ts
-import { createRealtime, createRoom } from "unisites-base/realtime";
+import { createRealtime, createRoom } from "unisite-auth/realtime";
 
 export const Realtime = createRoom((env: Env) => ({ data: createData({ exec: d1(env.DB), access }) }));
 
@@ -238,11 +250,11 @@ supabase
 
 ### supabase.auth: `/auth/v1`
 
-`unisites-base/gotrue` answers Supabase Auth's API on base's better-auth, so `supabase.auth` (and
+`unisite-auth/gotrue` answers Supabase Auth's API on base's better-auth, so `supabase.auth` (and
 the server's `auth.getUser(token)` and `auth.admin`) work unchanged:
 
 ```ts
-import { createGotrue } from "unisites-base/gotrue";
+import { createGotrue } from "unisite-auth/gotrue";
 
 const base = createBase({ ..., verifyEmailBy: "code" });            // sign-up confirmed with a 6-digit code
 const gotrue = createGotrue({ base, exec: d1(env.DB), secret: env.BASE_SECRET, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY });
@@ -271,12 +283,12 @@ export const Realtime = createRoom((env) => ({ data, verify: gotrue.verify, aliv
 
 ### supabase.storage: `/storage/v1`
 
-`unisites-base/storage` answers Supabase Storage's API on the project's R2, so `supabase.storage`
+`unisite-auth/storage` answers Supabase Storage's API on the project's R2, so `supabase.storage`
 works unchanged: `upload` (a form or a raw body, `upsert`), `download`, `getPublicUrl`,
 `createSignedUrl(s)`, `remove`.
 
 ```ts
-import { createStorage } from "unisites-base/storage";
+import { createStorage } from "unisite-auth/storage";
 
 if (url.pathname.startsWith("/storage/v1/"))
   return createStorage({ r2: env.FILES, data, auth: gotrue.person, admin: gotrue.isService, buckets: access.buckets, secret: env.BASE_SECRET }).handler(request);
@@ -302,8 +314,8 @@ if (url.pathname.startsWith("/storage/v1/"))
 ### Moving from Supabase: the report
 
 ```bash
-SUPABASE_ACCESS_TOKEN=… npx unisites-base import-supabase --report --project <ref> --code .
-npx unisites-base import-supabase --sql        # the query, for Supabase's SQL editor; then --catalog answer.json
+SUPABASE_ACCESS_TOKEN=… npx unisite-auth import-supabase --report --project <ref> --code .
+npx unisite-auth import-supabase --sql        # the query, for Supabase's SQL editor; then --catalog answer.json
 ```
 
 It reads the project's catalog with one SELECT: tables, column grants, constraints, indexes,
@@ -324,7 +336,7 @@ files. Never a row of the data, and it changes nothing in Supabase or in the pro
 Then the rows, and the people with their passwords:
 
 ```bash
-SUPABASE_ACCESS_TOKEN=… npx unisites-base import-supabase --data --project <ref>
+SUPABASE_ACCESS_TOKEN=… npx unisite-auth import-supabase --data --project <ref>
 ```
 
 It writes `supabase-import/data/*.sql` (git-ignored, readable only by you) for a new database made
@@ -340,7 +352,7 @@ and changes every old file address in the rows (`https://<ref>.supabase.co/stora
 one, and
 
 ```bash
-SUPABASE_ACCESS_TOKEN=… UNISITES_SERVICE_KEY=… npx unisites-base import-supabase --files --project <ref> --to https://<new address>
+SUPABASE_ACCESS_TOKEN=… UNISITES_SERVICE_KEY=… npx unisite-auth import-supabase --files --project <ref> --to https://<new address>
 ```
 
 copies the files themselves through the new project's `/storage/v1`. A file already there with its
@@ -350,7 +362,7 @@ Both drafts are tried before the report is written: the schema on SQLite after b
 and `check` on the rules. The tests hold the translation against Postgres itself (PGlite): each
 person reads, and may create, the same rows under the draft as under the policies.
 
-`npx unisites-base check` checks `access.json` against `migrations/` (no such table or column, base's
+`npx unisite-auth check` checks `access.json` against `migrations/` (no such table or column, base's
 own tables opened, writes anyone may make, columns that look secret left readable, a rule that
 trusts what a person writes about themself) and lists every `data.admin()` and `env.DB` in the code.
 

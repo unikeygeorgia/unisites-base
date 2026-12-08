@@ -197,6 +197,7 @@ function unisitesBase(notify: Notify, users?: BaseConfig["users"]): BetterAuthPl
         },
       ],
     },
+    // The package's old name, kept: better-auth knows the plugin by it.
     id: "unisites-base",
     init: () => ({
       options: {
@@ -313,7 +314,7 @@ function sendersOf(config: BaseConfig) {
 
 export function baseOptions(config: BaseConfig) {
   if (!config.secret || config.secret.length < 32) {
-    throw new Error("unisites-base: the secret must be at least 32 characters (a Worker secret, BASE_SECRET)");
+    throw new Error("unisite-auth: the secret must be at least 32 characters (a Worker secret, BASE_SECRET)");
   }
   const { deliver, later, letter, locale, mail, notify, say } = sendersOf(config);
   // A way in is on when the code can do it and the admin has not switched it off.

@@ -9,7 +9,7 @@ import { type Access } from "./access.ts";
  *   await db.list("orders", { where: [{ column: "status", op: "eq", value: "paid" }] });
  *
  * data.admin() is the same without rules, as Supabase's service role is:
- * for the project's own server code only, and `unisites-base check` shows
+ * for the project's own server code only, and `unisite-auth check` shows
  * every place that uses it.
  *
  * What the rules add to each statement, as Postgres RLS does
@@ -69,7 +69,7 @@ export type DataConfig = {
     /** Most rows one list returns (and one create takes). */
     maxRows?: number;
     /**
-     * Every write's rows, after it is done, for Realtime (unisites-base/realtime): whole rows,
+     * Every write's rows, after it is done, for Realtime (unisite-auth/realtime): whole rows,
      * hidden columns too, so the room can check each person's rules. Writes through admin() too.
      */
     onChange?: (changes: Change[]) => void | Promise<void>;
